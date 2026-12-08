@@ -107,13 +107,13 @@ final class Patterns {
 	/**
 	 * A list, or what a callable returns.
 	 *
-	 * @param mixed $list An array, or a callable returning one.
+	 * @param mixed $items An array, or a callable returning one.
 	 *
 	 * @return array<string, mixed>
 	 * @since 1.0.0
 	 */
-	private static function resolve( mixed $list ): array {
-		return (array) ( is_callable( $list ) ? $list() : $list );
+	private static function resolve( mixed $items ): array {
+		return (array) ( is_callable( $items ) ? $items() : $items );
 	}
 
 	/**

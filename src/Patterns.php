@@ -57,16 +57,19 @@ final class Patterns {
 	/**
 	 * Register pattern categories on `init`.
 	 *
-	 * @param array<string, array{label: string, description?: string}> $categories Name => its label and description.
+	 * @param array<string, array{label: string, description?: string}>|callable $categories Name => its label and
+	 *                                                                                       description, or a callable
+	 *                                                                                       returning them on `init`
+	 *                                                                                       (when translations load).
 	 *
 	 * @return void
 	 * @since 1.0.0
 	 */
-	public static function categories( array $categories ): void {
+	public static function categories( array|callable $categories ): void {
 		add_action(
 			'init',
 			static function () use ( $categories ): void {
-				foreach ( $categories as $name => $args ) {
+				foreach ( self::resolve( $categories ) as $name => $args ) {
 					register_block_pattern_category( (string) $name, $args );
 				}
 			}
@@ -76,16 +79,17 @@ final class Patterns {
 	/**
 	 * Register block styles on `init`.
 	 *
-	 * @param array<string, array<string, string>> $styles Block => [ style name => label ].
+	 * @param array<string, array<string, string>>|callable $styles Block => [ style name => label ], or a
+	 *                                                              callable returning them on `init`.
 	 *
 	 * @return void
 	 * @since 1.0.0
 	 */
-	public static function block_styles( array $styles ): void {
+	public static function block_styles( array|callable $styles ): void {
 		add_action(
 			'init',
 			static function () use ( $styles ): void {
-				foreach ( $styles as $block => $names ) {
+				foreach ( self::resolve( $styles ) as $block => $names ) {
 					foreach ( (array) $names as $name => $label ) {
 						register_block_style(
 							(string) $block,
@@ -101,6 +105,18 @@ final class Patterns {
 	}
 
 	/**
+	 * A list, or what a callable returns.
+	 *
+	 * @param mixed $list An array, or a callable returning one.
+	 *
+	 * @return array<string, mixed>
+	 * @since 1.0.0
+	 */
+	private static function resolve( mixed $list ): array {
+		return (array) ( is_callable( $list ) ? $list() : $list );
+	}
+
+	/**
 	 * Register a folder of patterns, and the categories they use, when a
 	 * condition holds.
 	 *
@@ -109,7 +125,8 @@ final class Patterns {
 	 *     @type string|callable                       $when        A block that must be registered
 	 *                                                              (`sugarcart/product`), or a callable.
 	 *                                                              Default always.
-	 *     @type array<string, array<string, string>> $categories  Categories to register with them.
+	 *     @type array|callable                        $categories  Categories to register with them,
+	 *                                                              or a callable returning them.
 	 *     @type string                                $text_domain The domain their titles and
 	 *                                                              descriptions are translated in.
 	 *                                                              Default the theme's.
@@ -128,7 +145,7 @@ final class Patterns {
 		}
 
 		$when       = $args['when'] ?? null;
-		$categories = (array) ( $args['categories'] ?? [] );
+		$categories = $args['categories'] ?? [];
 		$domain     = isset( $args['text_domain'] ) ? (string) $args['text_domain'] : '';
 
 		add_action(
@@ -142,7 +159,7 @@ final class Patterns {
 					return;
 				}
 
-				foreach ( $categories as $name => $category ) {
+				foreach ( self::resolve( $categories ) as $name => $category ) {
 					register_block_pattern_category( (string) $name, $category );
 				}
 

@@ -55,9 +55,12 @@ final class BlockTheme {
 	 * @param array<string, mixed> $config {
 	 *     The parts in PARTS, each `true` or its options, and:
 	 *
-	 *     @type array<string, array<string, string>> $pattern_categories Name => label and description.
+	 *     @type array|callable                       $pattern_categories Name => label and description,
+	 *                                                                    or a callable returning them on
+	 *                                                                    `init`, when translations load.
 	 *     @type array<int, array<string, mixed>>     $patterns           Folders for Patterns::folder().
-	 *     @type array<string, array<string, string>> $block_styles       Block => [ name => label ].
+	 *     @type array|callable                       $block_styles       Block => [ name => label ], or a
+	 *                                                                    callable returning them.
 	 *     @type bool                                 $search_label       An ARIA label on the Search block.
 	 * }
 	 *
@@ -80,7 +83,7 @@ final class BlockTheme {
 		}
 
 		if ( ! empty( $config['pattern_categories'] ) ) {
-			Patterns::categories( (array) $config['pattern_categories'] );
+			Patterns::categories( is_callable( $config['pattern_categories'] ) ? $config['pattern_categories'] : (array) $config['pattern_categories'] );
 		}
 
 		foreach ( (array) ( $config['patterns'] ?? [] ) as $folder ) {
@@ -88,7 +91,7 @@ final class BlockTheme {
 		}
 
 		if ( ! empty( $config['block_styles'] ) ) {
-			Patterns::block_styles( (array) $config['block_styles'] );
+			Patterns::block_styles( is_callable( $config['block_styles'] ) ? $config['block_styles'] : (array) $config['block_styles'] );
 		}
 
 		if ( ! empty( $config['search_label'] ) ) {

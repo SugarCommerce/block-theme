@@ -9,7 +9,7 @@
  * - `fit`: text the selector finds is fitted to its box, as fit-text.js
  *   fits it (FitText::register()).
  *
- * @package SugarCommerce\BlockTheme
+ * @param {Object} config What the page was given (sugarcommerceBlockTheme.editorCanvas).
  * @since 1.0.0
  */
 ( function ( config ) {
@@ -17,40 +17,68 @@
 
 	config = config || {};
 
-	var LIMITS = config.trim || {};
-	var CONTAINERS = Object.keys( LIMITS );
-	var SELECTOR = CONTAINERS.map( function ( container ) {
+	const LIMITS = config.trim || {};
+	const CONTAINERS = Object.keys( LIMITS );
+	const SELECTOR = CONTAINERS.map( function ( container ) {
 		return container + ' .wp-block-post-excerpt__excerpt';
 	} ).join( ', ' );
-	var FIT = config.fit || '';
+	const FIT = config.fit || '';
 
 	/**
-	 * An excerpt cut to its whole sentences that fit; a first sentence
-	 * longer than the limit is cut at a word, with an ellipsis.
+	 * An excerpt cut to its whole sentences that fit, as Sentences ends them
+	 * on the site: an excerpt that already fits, uncut, is kept as it is, and
+	 * a cut one never ends on the piece the block cut. With no whole sentence
+	 * that fits, it keeps the block's own cut, or is cut at a word within the
+	 * limit, with an ellipsis.
 	 *
 	 * @param {string} text  The excerpt.
 	 * @param {number} limit The most characters to keep.
 	 * @return {string} What is shown.
 	 */
 	function trim( text, limit ) {
-		var kept = '';
-		var sentences = text.replace( /\s+/g, ' ' ).trim().replace( /…$/, '' ).split( /(?<=[.!?])\s+/ );
+		const clean = text.replace( /\s+/g, ' ' ).trim();
+		const body = clean.replace( /\s*…$/, '' );
+		const cut = body !== clean;
 
-		for ( var i = 0; i < sentences.length; i++ ) {
-			var next = '' === kept ? sentences[ i ] : kept + ' ' + sentences[ i ];
+		if ( ! cut && body.length <= limit ) {
+			return body;
+		}
 
-			if ( next.length > limit ) {
+		const sentences = body.split( /(?<=[.!?])\s+(?=[\p{Lu}"“‘(])/u );
+		let kept = '';
+
+		for ( let i = 0; i < sentences.length; i++ ) {
+			const next =
+				'' === kept ? sentences[ i ] : kept + ' ' + sentences[ i ];
+
+			if (
+				next.length > limit ||
+				! /[.!?]["”’)]?$/.test( sentences[ i ] )
+			) {
 				break;
 			}
 
 			kept = next;
 		}
 
-		if ( '' === kept ) {
-			kept = text.slice( 0, limit ).replace( /[\s,;:–—-]+\S*$/, '' ) + '…';
+		if ( '' !== kept ) {
+			return kept;
 		}
 
-		return kept;
+		if ( body.length <= limit ) {
+			return body + '…';
+		}
+
+		// At the last whole word within the limit, without what joined it on.
+		let short = body.slice( 0, limit );
+
+		if ( /\S/.test( body.charAt( limit ) ) ) {
+			short = short.replace( /\S*$/, '' );
+		}
+
+		short = short.replace( /[\s,;:–—-]+$/, '' ) || body.slice( 0, limit );
+
+		return short + '…';
 	}
 
 	/**
@@ -60,7 +88,7 @@
 	 * @return {number} The limit, or 0.
 	 */
 	function limitFor( p ) {
-		for ( var i = 0; i < CONTAINERS.length; i++ ) {
+		for ( let i = 0; i < CONTAINERS.length; i++ ) {
 			if ( p.closest( CONTAINERS[ i ] ) ) {
 				return LIMITS[ CONTAINERS[ i ] ];
 			}
@@ -81,23 +109,31 @@
 		}
 
 		doc.querySelectorAll( SELECTOR ).forEach( function ( p ) {
-			var node = p.firstChild;
+			const node = p.firstChild;
 
-			if ( p.isContentEditable || 1 !== p.childNodes.length || ! node || 3 !== node.nodeType ) {
+			if (
+				p.isContentEditable ||
+				1 !== p.childNodes.length ||
+				! node ||
+				3 !== node.nodeType
+			) {
 				return;
 			}
 
-			if ( p.getAttribute( 'data-sugarcommerce-trimmed' ) === node.nodeValue ) {
+			if (
+				p.getAttribute( 'data-sugarcommerce-trimmed' ) ===
+				node.nodeValue
+			) {
 				return;
 			}
 
-			var limit = limitFor( p );
+			const limit = limitFor( p );
 
 			if ( ! limit ) {
 				return;
 			}
 
-			var short = trim( node.nodeValue, limit );
+			const short = trim( node.nodeValue, limit );
 
 			p.setAttribute( 'data-sugarcommerce-trimmed', short );
 
@@ -119,25 +155,36 @@
 		}
 
 		doc.querySelectorAll( FIT ).forEach( function ( el ) {
-			var box = el.parentElement;
-			var room = box ? box.clientWidth : 0;
+			const box = el.parentElement;
+			const room = box ? box.clientWidth : 0;
 
-			if ( ! room || ( String( room ) === el.getAttribute( 'data-sugarcommerce-room' ) && el.style.fontSize ) ) {
+			if (
+				! room ||
+				( String( room ) ===
+					el.getAttribute( 'data-sugarcommerce-room' ) &&
+					el.style.fontSize )
+			) {
+				return;
+			}
+
+			const before = el.style.fontSize;
+
+			el.style.fontSize = '100px';
+
+			const range = doc.createRange();
+			range.selectNodeContents( el );
+
+			const width = range.getBoundingClientRect().width;
+
+			// No text to measure yet: the size it had, and tried again.
+			if ( ! ( width > 0 ) ) {
+				el.style.fontSize = before;
 				return;
 			}
 
 			el.setAttribute( 'data-sugarcommerce-room', String( room ) );
-			el.style.fontSize = '100px';
-
-			var range = doc.createRange();
-			range.selectNodeContents( el );
-
-			var width = range.getBoundingClientRect().width;
-
-			if ( width > 0 ) {
-				el.style.fontSize = Math.floor( ( 99.4 * room / width ) * 100 ) / 100 + 'px';
-			}
-
+			el.style.fontSize =
+				Math.floor( ( ( 99.4 * room ) / width ) * 100 ) / 100 + 'px';
 			el.classList.add( 'is-fitted' );
 		} );
 	}
@@ -150,7 +197,11 @@
 	 * @param {Document} doc The canvas's document.
 	 */
 	function watch( doc ) {
-		if ( ! doc || ! doc.documentElement || doc.sugarcommerceRoot === doc.documentElement ) {
+		if (
+			! doc ||
+			! doc.documentElement ||
+			doc.sugarcommerceRoot === doc.documentElement
+		) {
 			return;
 		}
 
@@ -171,23 +222,36 @@
 		new doc.defaultView.MutationObserver( function () {
 			apply( doc );
 			fit( doc );
-		} ).observe( doc.documentElement, { childList: true, subtree: true, characterData: true } );
+		} ).observe( doc.documentElement, {
+			childList: true,
+			subtree: true,
+			characterData: true,
+		} );
 	}
 
+	const seen = new WeakSet();
+
 	/**
-	 * Watch every editor canvas on the page, now and each time it loads.
+	 * Watch every editor canvas on the page, now and each time it loads
+	 * (one load listener a frame, however often the page changes).
 	 */
 	function frames() {
-		document.querySelectorAll( 'iframe[name="editor-canvas"]' ).forEach( function ( frame ) {
-			var ready = function () {
-				try {
-					watch( frame.contentDocument );
-				} catch ( e ) {}
-			};
+		document
+			.querySelectorAll( 'iframe[name="editor-canvas"]' )
+			.forEach( function ( frame ) {
+				const ready = function () {
+					try {
+						watch( frame.contentDocument );
+					} catch {}
+				};
 
-			ready();
-			frame.addEventListener( 'load', ready );
-		} );
+				ready();
+
+				if ( ! seen.has( frame ) ) {
+					seen.add( frame );
+					frame.addEventListener( 'load', ready );
+				}
+			} );
 	}
 
 	// The canvas is an iframe, made and remade as the editor goes; an
@@ -198,4 +262,4 @@
 	} ).observe( document.body, { childList: true, subtree: true } );
 	frames();
 	apply( document );
-}( ( window.sugarcommerceBlockTheme || {} ).editorCanvas ) );
+} )( ( window.sugarcommerceBlockTheme || {} ).editorCanvas );

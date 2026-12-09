@@ -19,23 +19,32 @@
  *
  * The words and the Global Styles record come from ColorScheme::enqueue_editor().
  *
- * @package SugarCommerce\BlockTheme
+ * @param {Object} wp     WordPress's editor packages (window.wp).
+ * @param {Object} config What the page was given (sugarcommerceBlockTheme.colorScheme).
  * @since 1.0.0
  */
 ( function ( wp, config ) {
 	'use strict';
 
-	if ( ! wp || ! wp.plugins || ! wp.editor || ! wp.element || ! wp.components || ! wp.data ) {
+	if (
+		! wp ||
+		! wp.plugins ||
+		! wp.editor ||
+		! wp.element ||
+		! wp.components ||
+		! wp.data
+	) {
 		return;
 	}
 
-	var el = wp.element.createElement;
-	var Fragment = wp.element.Fragment;
-	var useState = wp.element.useState;
-	var words = ( config && config.words ) || {};
-	var KEY = 'sugarcommerce-editor-preview-scheme';
-	var stylesId = config && config.globalStylesId ? config.globalStylesId : 0;
-	var canEditStyles = !! ( config && config.canEditStyles && stylesId );
+	const el = wp.element.createElement;
+	const Fragment = wp.element.Fragment;
+	const useState = wp.element.useState;
+	const words = ( config && config.words ) || {};
+	const KEY = 'sugarcommerce-editor-preview-scheme';
+	const stylesId =
+		config && config.globalStylesId ? config.globalStylesId : 0;
+	const canEditStyles = !! ( config && config.canEditStyles && stylesId );
 
 	/* ---- Preview: not saved. ---------------------------------------- */
 
@@ -46,14 +55,14 @@
 	 */
 	function getPreview() {
 		try {
-			var value = window.sessionStorage.getItem( KEY );
+			const value = window.sessionStorage.getItem( KEY );
 			return 'light' === value || 'dark' === value ? value : '';
-		} catch ( e ) {
+		} catch {
 			return '';
 		}
 	}
 
-	var preview = getPreview();
+	let preview = getPreview();
 
 	/**
 	 * Put the preview on one frame's <html>, or take it off.
@@ -61,11 +70,11 @@
 	 * @param {HTMLIFrameElement} frame An editor frame.
 	 */
 	function applyTo( frame ) {
-		var doc;
+		let doc;
 
 		try {
 			doc = frame.contentDocument;
-		} catch ( e ) {
+		} catch {
 			return;
 		}
 
@@ -80,7 +89,7 @@
 		}
 	}
 
-	var watched = new WeakSet();
+	const watched = new WeakSet();
 
 	/**
 	 * Apply the preview to a frame now and each time it loads again.
@@ -119,7 +128,7 @@
 			} else {
 				window.sessionStorage.removeItem( KEY );
 			}
-		} catch ( e ) {}
+		} catch {}
 
 		applyAll();
 	}
@@ -151,8 +160,17 @@
 	 * @return {string} `light`, `dark`, or '' to follow the device.
 	 */
 	function currentMode( select ) {
-		var record = stylesId ? select( 'core' ).getEditedEntityRecord( 'root', 'globalStyles', stylesId ) : null;
-		var mode = record && record.settings && record.settings.custom ? record.settings.custom.colorMode : '';
+		const record = stylesId
+			? select( 'core' ).getEditedEntityRecord(
+					'root',
+					'globalStyles',
+					stylesId
+				)
+			: null;
+		const mode =
+			record && record.settings && record.settings.custom
+				? record.settings.custom.colorMode
+				: '';
 
 		return 'light' === mode || 'dark' === mode ? mode : '';
 	}
@@ -168,10 +186,17 @@
 			return;
 		}
 
-		var apply = function () {
-			var record = wp.data.select( 'core' ).getEditedEntityRecord( 'root', 'globalStyles', stylesId ) || {};
-			var settings = Object.assign( {}, record.settings || {} );
-			var custom = Object.assign( {}, settings.custom || {} );
+		const apply = function () {
+			const record =
+				wp.data
+					.select( 'core' )
+					.getEditedEntityRecord(
+						'root',
+						'globalStyles',
+						stylesId
+					) || {};
+			const settings = Object.assign( {}, record.settings || {} );
+			const custom = Object.assign( {}, settings.custom || {} );
 
 			if ( 'light' === value || 'dark' === value ) {
 				custom.colorMode = value;
@@ -180,11 +205,18 @@
 			}
 
 			settings.custom = custom;
-			wp.data.dispatch( 'core' ).editEntityRecord( 'root', 'globalStyles', stylesId, { settings: settings } );
+			wp.data
+				.dispatch( 'core' )
+				.editEntityRecord( 'root', 'globalStyles', stylesId, {
+					settings,
+				} );
 		};
 
 		// The record may not be loaded yet in the post editor.
-		wp.data.resolveSelect( 'core' ).getEntityRecord( 'root', 'globalStyles', stylesId ).then( apply, apply );
+		wp.data
+			.resolveSelect( 'core' )
+			.getEntityRecord( 'root', 'globalStyles', stylesId )
+			.then( apply, apply );
 	}
 
 	/* ---- The dialog in the Options menu. ------------------------------ */
@@ -198,10 +230,10 @@
 	 * @return {Element} The dialog.
 	 */
 	function Dialog( props ) {
-		var state = useState( preview );
-		var shown = state[ 0 ];
-		var setShown = state[ 1 ];
-		var mode = wp.data.useSelect( currentMode, [] );
+		const state = useState( preview );
+		const shown = state[ 0 ];
+		const setShown = state[ 1 ];
+		const mode = wp.data.useSelect( currentMode, [] );
 
 		return el(
 			wp.components.Modal,
@@ -219,7 +251,7 @@
 					{ label: words.light, value: 'light' },
 					{ label: words.dark, value: 'dark' },
 				],
-				onChange: function ( value ) {
+				onChange( value ) {
 					setPreview( value );
 					setShown( value );
 				},
@@ -243,7 +275,7 @@
 		);
 	}
 
-	var openDialog = null;
+	let openDialog = null;
 
 	/**
 	 * The Options menu's "Light and dark" item and the dialog it opens;
@@ -252,9 +284,9 @@
 	 * @return {Element} The menu item, and the dialog while open.
 	 */
 	function LightAndDark() {
-		var state = useState( false );
-		var isOpen = state[ 0 ];
-		var setOpen = state[ 1 ];
+		const state = useState( false );
+		const isOpen = state[ 0 ];
+		const setOpen = state[ 1 ];
 
 		openDialog = function () {
 			setOpen( true );
@@ -266,7 +298,7 @@
 			el(
 				wp.editor.PluginMoreMenuItem,
 				{
-					onClick: function () {
+					onClick() {
 						setOpen( true );
 					},
 				},
@@ -274,30 +306,58 @@
 			),
 			isOpen &&
 				el( Dialog, {
-					onClose: function () {
+					onClose() {
 						setOpen( false );
 					},
 				} )
 		);
 	}
 
-	wp.plugins.registerPlugin( 'sugarcommerce-light-and-dark', { render: LightAndDark } );
+	wp.plugins.registerPlugin( 'sugarcommerce-light-and-dark', {
+		render: LightAndDark,
+	} );
 
 	/* ---- The Command Palette. ------------------------------------------ */
 
 	if ( wp.commands && wp.commands.store ) {
-		var commands = [
-			{ name: 'sugarcommerce/preview-device', label: words.commandDevice, run: function () { setPreview( '' ); } },
-			{ name: 'sugarcommerce/preview-light', label: words.commandLight, run: function () { setPreview( 'light' ); } },
-			{ name: 'sugarcommerce/preview-dark', label: words.commandDark, run: function () { setPreview( 'dark' ); } },
-			{ name: 'sugarcommerce/light-and-dark', label: words.commandOpen, run: function () { if ( openDialog ) { openDialog(); } } },
+		const commands = [
+			{
+				name: 'sugarcommerce/preview-device',
+				label: words.commandDevice,
+				run() {
+					setPreview( '' );
+				},
+			},
+			{
+				name: 'sugarcommerce/preview-light',
+				label: words.commandLight,
+				run() {
+					setPreview( 'light' );
+				},
+			},
+			{
+				name: 'sugarcommerce/preview-dark',
+				label: words.commandDark,
+				run() {
+					setPreview( 'dark' );
+				},
+			},
+			{
+				name: 'sugarcommerce/light-and-dark',
+				label: words.commandOpen,
+				run() {
+					if ( openDialog ) {
+						openDialog();
+					}
+				},
+			},
 		];
 
 		commands.forEach( function ( command ) {
 			wp.data.dispatch( wp.commands.store ).registerCommand( {
 				name: command.name,
 				label: command.label,
-				callback: function ( args ) {
+				callback( args ) {
 					command.run();
 					if ( args && args.close ) {
 						args.close();

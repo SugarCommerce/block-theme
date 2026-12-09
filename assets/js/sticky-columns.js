@@ -12,7 +12,7 @@
  * Without this script the columns stick at the top, as before. Settings
  * (selector, property, minWidth, events) come from StickyColumns::register().
  *
- * @package SugarCommerce\BlockTheme
+ * @param {Object} config What the page was given (sugarcommerceBlockTheme.stickyColumns).
  * @since 1.0.0
  */
 ( function ( config ) {
@@ -20,11 +20,13 @@
 
 	config = config || {};
 
-	var selector = config.selector || '.sugarcommerce-sticky-columns';
-	var property = config.property || '--sugarcommerce-sticky-shift';
-	var wide = window.matchMedia( '(min-width: ' + ( config.minWidth || 782 ) + 'px)' );
-	var columns = [];
-	var frame = 0;
+	const selector = config.selector || '.sugarcommerce-sticky-columns';
+	const property = config.property || '--sugarcommerce-sticky-shift';
+	const wide = window.matchMedia(
+		'(min-width: ' + ( config.minWidth || 782 ) + 'px)'
+	);
+	let columns = [];
+	let frame = 0;
 
 	/**
 	 * Set or clear each column's shift: the amount it is taller than the
@@ -41,9 +43,10 @@
 			}
 
 			// The gap above the column when stuck: the CSS top, in pixels.
-			var top = parseFloat( window.getComputedStyle( column ).top ) || 0;
-			var room = window.innerHeight - top * 2;
-			var over = column.offsetHeight - room;
+			const top =
+				parseFloat( window.getComputedStyle( column ).top ) || 0;
+			const room = window.innerHeight - top * 2;
+			const over = column.offsetHeight - room;
 
 			if ( over > 0 ) {
 				column.style.setProperty( property, -Math.ceil( over ) + 'px' );
@@ -60,8 +63,9 @@
 		}
 	}
 
-	var observer = 'ResizeObserver' in window ? new ResizeObserver( schedule ) : null;
-	var listening = false;
+	const observer =
+		'ResizeObserver' in window ? new ResizeObserver( schedule ) : null;
+	let listening = false;
 
 	/**
 	 * Find the columns and watch their size. Run on load, and again on each
@@ -73,7 +77,9 @@
 			observer.disconnect();
 		}
 
-		columns = Array.prototype.slice.call( document.querySelectorAll( selector + ' > .wp-block-column' ) );
+		columns = Array.prototype.slice.call(
+			document.querySelectorAll( selector + ' > .wp-block-column' )
+		);
 
 		if ( ! columns.length ) {
 			return;
@@ -105,4 +111,4 @@
 	} else {
 		init();
 	}
-}( ( window.sugarcommerceBlockTheme || {} ).stickyColumns ) );
+} )( ( window.sugarcommerceBlockTheme || {} ).stickyColumns );

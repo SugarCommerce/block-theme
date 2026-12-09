@@ -4,32 +4,37 @@
  * any store name), then marked `is-fitted`. Without the script it keeps the
  * size the theme gave it. The selector comes from FitText::register().
  *
- * @package SugarCommerce\BlockTheme
+ * @param {Object} config What the page was given (sugarcommerceBlockTheme.fitText).
  * @since 1.0.0
  */
 ( function ( config ) {
 	'use strict';
 
-	var selector = ( config && config.selector ) || '.sugarcommerce-fit-text';
+	const selector = ( config && config.selector ) || '.sugarcommerce-fit-text';
 
 	/**
-	 * Size one element's text to fill its parent's width.
+	 * Size one element's text to fill its parent's width. One that cannot
+	 * be measured (hidden, or with no text) keeps the size it had.
 	 *
 	 * @param {Element} el The element.
 	 */
 	function fit( el ) {
-		var box = el.parentElement;
-		if ( ! box ) {
+		const box = el.parentElement;
+		const room = box ? box.clientWidth : 0;
+		if ( ! room ) {
 			return;
 		}
+		const before = el.style.fontSize;
 		el.style.fontSize = '100px';
-		var range = document.createRange();
+		const range = document.createRange();
 		range.selectNodeContents( el );
-		var width = range.getBoundingClientRect().width;
-		var room = box.clientWidth;
-		if ( width > 0 && room > 0 ) {
-			el.style.fontSize = Math.floor( ( 99.4 * room ) / width * 100 ) / 100 + 'px';
+		const width = range.getBoundingClientRect().width;
+		if ( ! ( width > 0 ) ) {
+			el.style.fontSize = before;
+			return;
 		}
+		el.style.fontSize =
+			Math.floor( ( ( 99.4 * room ) / width ) * 100 ) / 100 + 'px';
 		el.classList.add( 'is-fitted' );
 	}
 
@@ -48,9 +53,12 @@
 
 	if ( 'ResizeObserver' in window ) {
 		document.querySelectorAll( selector ).forEach( function ( el ) {
+			if ( ! el.parentElement ) {
+				return;
+			}
 			new ResizeObserver( function () {
 				fit( el );
 			} ).observe( el.parentElement );
 		} );
 	}
-}( ( window.sugarcommerceBlockTheme || {} ).fitText ) );
+} )( ( window.sugarcommerceBlockTheme || {} ).fitText );

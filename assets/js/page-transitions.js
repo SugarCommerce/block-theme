@@ -12,7 +12,6 @@
  * moment did nothing and had to be made again. Such a click ends the fade
  * and is passed on to what is under it.
  *
- * @package SugarCommerce\BlockTheme
  * @since 1.0.0
  */
 ( function () {

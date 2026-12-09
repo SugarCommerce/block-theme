@@ -4,12 +4,11 @@
  * the key the button names (`data-key`). No attribute means Auto.
  * Drawn by ColorScheme::render().
  *
- * @package SugarCommerce\BlockTheme
  * @since 1.0.0
  */
 ( function () {
-	var NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
-	var root = document.documentElement;
+	const NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
+	const root = document.documentElement;
 
 	/**
 	 * The scheme the page shows now.
@@ -17,7 +16,7 @@
 	 * @return {string} `light`, `dark` or `auto`.
 	 */
 	function current() {
-		var mode = root.getAttribute( 'data-color-scheme' );
+		const mode = root.getAttribute( 'data-color-scheme' );
 		return mode === 'light' || mode === 'dark' ? mode : 'auto';
 	}
 
@@ -28,11 +27,11 @@
 	 * @param {Element} button A `.sugarcommerce-color-scheme` button.
 	 */
 	function sync( button ) {
-		var mode = current();
-		var labels = {};
+		const mode = current();
+		let labels = {};
 		try {
 			labels = JSON.parse( button.getAttribute( 'data-labels' ) ) || {};
-		} catch ( e ) {}
+		} catch {}
 		button.setAttribute( 'data-mode', mode );
 		if ( labels[ mode ] ) {
 			button.setAttribute( 'aria-label', labels[ mode ] );
@@ -44,12 +43,16 @@
 	 * click move all of them to the next one and remember it.
 	 */
 	function init() {
-		var buttons = document.querySelectorAll( '.sugarcommerce-color-scheme' );
+		const buttons = document.querySelectorAll(
+			'.sugarcommerce-color-scheme'
+		);
 		Array.prototype.forEach.call( buttons, function ( button ) {
-			var key = button.getAttribute( 'data-key' ) || 'sugarcommerce-color-scheme';
+			const key =
+				button.getAttribute( 'data-key' ) ||
+				'sugarcommerce-color-scheme';
 			sync( button );
 			button.addEventListener( 'click', function () {
-				var mode = NEXT[ current() ];
+				const mode = NEXT[ current() ];
 				if ( mode === 'auto' ) {
 					root.removeAttribute( 'data-color-scheme' );
 				} else {
@@ -61,7 +64,7 @@
 					} else {
 						localStorage.setItem( key, mode );
 					}
-				} catch ( e ) {}
+				} catch {}
 				Array.prototype.forEach.call( buttons, sync );
 			} );
 		} );

@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace SugarCommerce\BlockTheme;
 
+use SugarCommerce\Support\Arr;
+
 /**
  * A header, a phone menu and a footer's columns each look up a Navigation
  * menu, and with none named WordPress's fallback asks again. This reads
@@ -95,7 +97,7 @@ final class Navigations {
 	 * @since 1.0.0
 	 */
 	public static function main( array $except = [] ): int {
-		$menus = array_diff_key( self::all(), array_flip( $except ) );
+		$menus = Arr::except( self::all(), $except );
 
 		return [] !== $menus ? (int) reset( $menus ) : 0;
 	}

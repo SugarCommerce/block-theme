@@ -20,7 +20,8 @@
   ],
   "require": {
     "php": ">=8.3",
-    "sugarcommerce/plugin": "dev-main"
+    "sugarcommerce/plugin": "dev-main",
+    "sugarcommerce/support": "dev-main"
   },
   "require-dev": {
     "phpcompatibility/phpcompatibility-wp": "^2.1",
@@ -32,6 +33,13 @@
     {
       "type": "path",
       "url": "../plugin",
+      "options": {
+        "symlink": false
+      }
+    },
+    {
+      "type": "path",
+      "url": "../support",
       "options": {
         "symlink": false
       }

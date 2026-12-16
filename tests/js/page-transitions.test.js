@@ -19,7 +19,27 @@ let unload = () => {};
 const fade = ( finished = new Promise( () => {} ) ) => ( {
 	skipTransition: vi.fn(),
 	finished,
+	ready: new Promise( () => {} ),
 } );
+
+/**
+ * A fade the browser gave up, as Chrome does when the window is resized
+ * while it runs: `ready` rejected, `finished` fulfilled.
+ *
+ * @return {Object} The fade, and `ready`'s catch spied on.
+ */
+const abandoned = () => {
+	const ready = Promise.reject(
+		new Error( 'Transition was aborted because of invalid state' )
+	);
+	const caught = vi.spyOn( ready, 'catch' );
+	return {
+		skipTransition: vi.fn(),
+		finished: Promise.resolve(),
+		ready,
+		caught,
+	};
+};
 
 /**
  * Leave this page for another, with a fade.
@@ -120,6 +140,30 @@ describe( 'on the way out', () => {
 			leave( null, 'https://shop.test/wp-admin/' );
 			leave( fade(), null );
 		} ).not.toThrow();
+	} );
+} );
+
+describe( 'a fade the browser gives up', () => {
+	it( 'is listened for on the way in, so it is no uncaught error', async () => {
+		const transition = abandoned();
+		arrive( transition );
+		await tick();
+
+		expect( transition.caught ).toHaveBeenCalled();
+	} );
+
+	it( 'is listened for on the way out, to any page', async () => {
+		const themed = abandoned();
+		const unthemed = abandoned();
+		const nowhere = abandoned();
+		leave( themed, 'https://shop.test/shop/' );
+		leave( unthemed, 'https://shop.test/wp-admin/' );
+		leave( nowhere, null );
+		await tick();
+
+		expect( themed.caught ).toHaveBeenCalled();
+		expect( unthemed.caught ).toHaveBeenCalled();
+		expect( nowhere.caught ).toHaveBeenCalled();
 	} );
 } );
 

@@ -12,6 +12,13 @@
  * moment did nothing and had to be made again. Such a click ends the fade
  * and is passed on to what is under it.
  *
+ * A fade the browser gives up -- the window resized while it ran (Chrome:
+ * "Transition was aborted because of invalid state. Viewport size
+ * changed"), the tab hidden, a click ending it -- rejects its `ready`, and
+ * with nothing listening Chrome reports that as an uncaught error. Giving
+ * up is the browser's call and the page is drawn all the same, so both
+ * ends of every fade listen.
+ *
  * @since 1.0.0
  */
 ( function () {
@@ -22,11 +29,29 @@
 	// (`document.activeViewTransition`).
 	let arriving = null;
 
+	/**
+	 * Listen for the fade's end either way, so one the browser gives up is
+	 * not reported as an error.
+	 *
+	 * @param {ViewTransition} transition The fade.
+	 */
+	function settle( transition ) {
+		if ( transition.ready ) {
+			transition.ready.catch( function () {} );
+		}
+	}
+
 	window.addEventListener( 'pageswap', function ( event ) {
 		const transition = event.viewTransition;
 		const entry = event.activation && event.activation.entry;
 
-		if ( ! transition || ! entry || ! entry.url ) {
+		if ( ! transition ) {
+			return;
+		}
+
+		settle( transition );
+
+		if ( ! entry || ! entry.url ) {
 			return;
 		}
 
@@ -44,6 +69,7 @@
 			return;
 		}
 
+		settle( transition );
 		arriving = transition;
 		transition.finished
 			.catch( function () {} )

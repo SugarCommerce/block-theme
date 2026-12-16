@@ -17,7 +17,8 @@
  * changed"), the tab hidden, a click ending it -- rejects its `ready`, and
  * with nothing listening Chrome reports that as an uncaught error. Giving
  * up is the browser's call and the page is drawn all the same, so both
- * ends of every fade listen.
+ * ends of every fade listen. `pagereveal` comes at the page's first paint,
+ * so this is loaded in the head, never deferred (PageTransitions).
  *
  * @since 1.0.0
  */

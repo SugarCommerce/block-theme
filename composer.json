@@ -1,6 +1,6 @@
 {
   "name": "sugarcommerce/block-theme",
-  "description": "What every block theme rebuilds: stylesheets loaded per template and per block, a light and dark switch with its editor controls, fonts that follow Styles, pattern folders, live text bindings, tidy empty blocks and small front-end behaviours, each an option.",
+  "description": "Shared machinery for WordPress block themes: styles, fonts and patterns.",
   "type": "library",
   "license": "GPL-2.0-or-later",
   "homepage": "https://github.com/sugarcommerce/block-theme",

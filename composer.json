@@ -3,7 +3,7 @@
   "description": "Shared machinery for WordPress block themes: styles, fonts and patterns.",
   "type": "library",
   "license": "GPL-2.0-or-later",
-  "homepage": "https://github.com/sugarcommerce/block-theme",
+  "homepage": "https://github.com/SugarCommerce/block-theme",
   "authors": [
     {
       "name": "David Sherlock",
@@ -81,7 +81,7 @@
     "docs:check": "php ../../../sugarcart/bin/docs/check-docs.php --root=. --no-wp"
   },
   "support": {
-    "issues": "https://github.com/sugarcommerce/block-theme/issues",
-    "source": "https://github.com/sugarcommerce/block-theme"
+    "issues": "https://github.com/SugarCommerce/block-theme/issues",
+    "source": "https://github.com/SugarCommerce/block-theme"
   }
 }
